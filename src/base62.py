@@ -1,7 +1,6 @@
 """Encode and decode non-negative integers using the base62 alphabet."""
 
 DIGITS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
-_VALUES = {character: value for value, character in enumerate(DIGITS)}
 
 
 def encode(n: int) -> str:
@@ -30,8 +29,8 @@ def decode(s: str) -> int:
     value = 0
     for character in s:
         try:
-            digit = _VALUES[character]
-        except KeyError:
+            digit = DIGITS.index(character)
+        except ValueError:
             raise ValueError(f"invalid base62 character: {character!r}") from None
         value = value * len(DIGITS) + digit
     return value
