@@ -4,9 +4,11 @@ import threading
 import unittest
 from http.server import ThreadingHTTPServer
 from html.parser import HTMLParser
-from urllib.parse import urlencode
+from unittest.mock import patch
+from urllib.parse import urlencode, urlsplit
 
-from src.server import ShortenerRequestHandler
+from src.server import ShortenerRequestHandler, public_base_url
+from src.linear_shortener import shorten as shorten_linear
 from src.shortener import shorten
 
 
@@ -18,7 +20,10 @@ class _LocalLinkParser(HTMLParser):
     def handle_starttag(self, tag, attrs):
         if tag == "a":
             for name, value in attrs:
-                if name == "href" and value.startswith("http://localhost:"):
+                if name == "href" and (
+                    value.startswith("http://localhost:")
+                    or value.startswith("https://")
+                ):
                     self.href = value
 
 
@@ -89,7 +94,6 @@ class ServerTests(unittest.TestCase):
         )
 
         self.assertEqual(status, 200)
-        self.assertIn("http://localhost:", page)
         self.assertIn(url, page)
         link_parser = _LocalLinkParser()
         link_parser.feed(page)
@@ -124,6 +128,64 @@ class ServerTests(unittest.TestCase):
         )
         self.assertEqual(bad_status, 400)
         self.assertIn("error", json.loads(bad_body))
+
+    def test_linear_strategy_form_creates_linear_route(self):
+        url = "https://example.com/server-linear-form"
+        body = urlencode({"url": url, "strategy": "linear"})
+        status, _, _, page = self.request(
+            "POST",
+            "/",
+            body,
+            {"Content-Type": "application/x-www-form-urlencoded"},
+        )
+
+        self.assertEqual(status, 200)
+        self.assertIn("선형 탐지", page)
+        link_parser = _LocalLinkParser()
+        link_parser.feed(page)
+        self.assertIsNotNone(link_parser.href)
+        short_path = urlsplit(link_parser.href).path
+        self.assertTrue(short_path.startswith("/linear/"))
+
+        redirect_status, _, location, _ = self.request("GET", short_path)
+        self.assertEqual(redirect_status, 302)
+        self.assertEqual(location, url)
+
+    def test_linear_strategy_is_visible_on_its_table_page(self):
+        url = "https://example.com/server-linear-table"
+        shorten_linear(url)
+
+        status, _, _, page = self.request("GET", "/table?strategy=linear")
+
+        self.assertEqual(status, 200)
+        self.assertIn("선형 탐지 해시 테이블", page)
+        self.assertIn(url, page)
+        self.assertIn("탐사 경로", page)
+
+    def test_short_urls_use_codespace_forwarding_host(self):
+        with patch.dict(
+            "os.environ",
+            {
+                "CODESPACE_NAME": "example-codespace",
+                "GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN": "app.github.dev",
+            },
+            clear=False,
+        ):
+            self.assertEqual(
+                public_base_url(8000),
+                "https://example-codespace-8000.app.github.dev",
+            )
+
+    def test_short_urls_fall_back_to_localhost_outside_codespaces(self):
+        with patch.dict(
+            "os.environ",
+            {
+                "CODESPACE_NAME": "",
+                "GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN": "",
+            },
+            clear=False,
+        ):
+            self.assertEqual(public_base_url(8000), "http://localhost:8000")
 
     def test_unknown_short_code_returns_404(self):
         status, _, _, _ = self.request("GET", "/unknown-code-7")
