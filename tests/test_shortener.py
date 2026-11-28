@@ -29,6 +29,7 @@ class ShortenerTests(unittest.TestCase):
             "ftp://example.com/resource",
             "https://",
             "http:///missing-host",
+            "https://example.com/path\r\nLocation: https://attacker.example/",
         )
 
         for url in invalid_urls:
