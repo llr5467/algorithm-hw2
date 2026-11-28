@@ -16,6 +16,8 @@ class _LocalLinkParser(HTMLParser):
     def __init__(self):
         super().__init__()
         self.href = None
+        self.link_text = ""
+        self._capture_link_text = False
 
     def handle_starttag(self, tag, attrs):
         if tag == "a":
@@ -25,6 +27,15 @@ class _LocalLinkParser(HTMLParser):
                     or value.startswith("https://")
                 ):
                     self.href = value
+                    self._capture_link_text = True
+
+    def handle_data(self, data):
+        if self._capture_link_text:
+            self.link_text += data
+
+    def handle_endtag(self, tag):
+        if tag == "a":
+            self._capture_link_text = False
 
 
 class ServerTests(unittest.TestCase):
@@ -98,6 +109,8 @@ class ServerTests(unittest.TestCase):
         link_parser = _LocalLinkParser()
         link_parser.feed(page)
         self.assertIsNotNone(link_parser.href)
+        self.assertEqual(link_parser.link_text, urlsplit(link_parser.href).path)
+        self.assertIn("링크를 열면 원본 주소로 이동합니다.", page)
         short_code = link_parser.href.rsplit("/", 1)[1]
         redirect_status, _, location, _ = self.request("GET", f"/{short_code}")
 
@@ -145,6 +158,7 @@ class ServerTests(unittest.TestCase):
         link_parser.feed(page)
         self.assertIsNotNone(link_parser.href)
         short_path = urlsplit(link_parser.href).path
+        self.assertEqual(link_parser.link_text, short_path)
         self.assertTrue(short_path.startswith("/linear/"))
 
         redirect_status, _, location, _ = self.request("GET", short_path)
