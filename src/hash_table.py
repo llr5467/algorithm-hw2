@@ -11,12 +11,23 @@ class _Node:
 class HashTable:
     """A hash table with Horner hashing and dynamically resized buckets."""
 
-    _INITIAL_CAPACITY = 8
-    _LOAD_FACTOR_NUMERATOR = 3
-    _LOAD_FACTOR_DENOMINATOR = 4
+    _DEFAULT_CAPACITY = 8
 
-    def __init__(self) -> None:
-        self._buckets: list[_Node | None] = [None] * self._INITIAL_CAPACITY
+    def __init__(
+        self, initial_capacity: int = _DEFAULT_CAPACITY, max_load: float | None = 0.75
+    ) -> None:
+        if isinstance(initial_capacity, bool) or not isinstance(initial_capacity, int):
+            raise TypeError("initial_capacity must be an integer")
+        if initial_capacity <= 0:
+            raise ValueError("initial_capacity must be positive")
+        if max_load is not None:
+            if isinstance(max_load, bool) or not isinstance(max_load, (int, float)):
+                raise TypeError("max_load must be a positive number or None")
+            if max_load <= 0:
+                raise ValueError("max_load must be positive")
+
+        self._buckets: list[_Node | None] = [None] * initial_capacity
+        self._max_load = max_load
         self._size = 0
 
     @property
@@ -27,9 +38,13 @@ class HashTable:
         return self._size
 
     def _bucket_index(self, key: str) -> int:
+        return self._index_for(key, self.capacity)
+
+    @staticmethod
+    def _index_for(key: str, capacity: int) -> int:
         value = 0
         for character in key:
-            value = (value * 31 + ord(character)) % self.capacity
+            value = (value * 31 + ord(character)) % capacity
         return value
 
     @staticmethod
@@ -38,13 +53,20 @@ class HashTable:
             raise TypeError("key must be a string")
 
     def get(self, key: str) -> str | None:
+        value, _ = self.get_with_probes(key)
+        return value
+
+    def get_with_probes(self, key: str) -> tuple[str | None, int]:
+        """Return the value and number of chain nodes compared during lookup."""
         self._validate_key(key)
         node = self._buckets[self._bucket_index(key)]
+        probes = 0
         while node is not None:
+            probes += 1
             if node.key == key:
-                return node.value
+                return node.value, probes
             node = node.next
-        return None
+        return None, probes
 
     def set(self, key: str, value: str) -> None:
         self._validate_key(key)
@@ -61,10 +83,7 @@ class HashTable:
 
         self._buckets[index] = _Node(key, value, self._buckets[index])
         self._size += 1
-        if (
-            self._size * self._LOAD_FACTOR_DENOMINATOR
-            > self.capacity * self._LOAD_FACTOR_NUMERATOR
-        ):
+        if self._max_load is not None and self._size > self.capacity * self._max_load:
             self._resize()
 
     def delete(self, key: str) -> None:
@@ -94,9 +113,7 @@ class HashTable:
             node = bucket
             while node is not None:
                 next_node = node.next
-                index = 0
-                for character in node.key:
-                    index = (index * 31 + ord(character)) % new_capacity
+                index = self._index_for(node.key, new_capacity)
                 node.next = new_buckets[index]
                 new_buckets[index] = node
                 node = next_node

@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600">
+<style>text{font-family:Arial,sans-serif;fill:#222}.grid{stroke:#ddd;stroke-width:1}.axis{stroke:#333;stroke-width:1.5}.measured{stroke-width:2.5;fill:none}.theory{stroke-width:2;fill:none;stroke-dasharray:7 5}</style>
+<rect width="100%" height="100%" fill="white"/>
+<text x="480" y="28" text-anchor="middle" font-size="20">Separate-chaining lookup probes</text>
+<line class="grid" x1="90" y1="495.00" x2="700" y2="495.00"/>
+<text x="76" y="500.00" text-anchor="end" font-size="13">0</text>
+<line class="grid" x1="90" y1="407.00" x2="700" y2="407.00"/>
+<text x="76" y="412.00" text-anchor="end" font-size="13">1</text>
+<line class="grid" x1="90" y1="319.00" x2="700" y2="319.00"/>
+<text x="76" y="324.00" text-anchor="end" font-size="13">2</text>
+<line class="grid" x1="90" y1="231.00" x2="700" y2="231.00"/>
+<text x="76" y="236.00" text-anchor="end" font-size="13">3</text>
+<line class="grid" x1="90" y1="143.00" x2="700" y2="143.00"/>
+<text x="76" y="148.00" text-anchor="end" font-size="13">4</text>
+<line class="grid" x1="90" y1="55.00" x2="700" y2="55.00"/>
+<text x="76" y="60.00" text-anchor="end" font-size="13">5</text>
+<line class="grid" x1="90.00" y1="55" x2="90.00" y2="495"/>
+<text x="90.00" y="518" text-anchor="middle" font-size="13">0.0</text>
+<line class="grid" x1="166.25" y1="55" x2="166.25" y2="495"/>
+<text x="166.25" y="518" text-anchor="middle" font-size="13">0.5</text>
+<line class="grid" x1="242.50" y1="55" x2="242.50" y2="495"/>
+<text x="242.50" y="518" text-anchor="middle" font-size="13">1.0</text>
+<line class="grid" x1="318.75" y1="55" x2="318.75" y2="495"/>
+<text x="318.75" y="518" text-anchor="middle" font-size="13">1.5</text>
+<line class="grid" x1="395.00" y1="55" x2="395.00" y2="495"/>
+<text x="395.00" y="518" text-anchor="middle" font-size="13">2.0</text>
+<line class="grid" x1="471.25" y1="55" x2="471.25" y2="495"/>
+<text x="471.25" y="518" text-anchor="middle" font-size="13">2.5</text>
+<line class="grid" x1="547.50" y1="55" x2="547.50" y2="495"/>
+<text x="547.50" y="518" text-anchor="middle" font-size="13">3.0</text>
+<line class="grid" x1="623.75" y1="55" x2="623.75" y2="495"/>
+<text x="623.75" y="518" text-anchor="middle" font-size="13">3.5</text>
+<line class="grid" x1="700.00" y1="55" x2="700.00" y2="495"/>
+<text x="700.00" y="518" text-anchor="middle" font-size="13">4.0</text>
+<line class="axis" x1="90" y1="55" x2="90" y2="495"/>
+<line class="axis" x1="90" y1="495" x2="700" y2="495"/>
+<text x="395.0" y="572" text-anchor="middle" font-size="15">Load factor alpha</text>
+<text x="24" y="275.0" text-anchor="middle" font-size="15" transform="rotate(-90 24 275.0)">Average nodes compared</text>
+<polyline class="measured" stroke="#1769aa" points="128.12,394.96 166.23,384.85 204.38,371.91 242.50,362.11 280.62,353.26 318.77,339.71 356.88,330.73 395.00,318.96 433.12,307.60 471.23,295.23 509.38,286.17 547.50,275.49 585.62,264.73 623.77,253.43 661.88,242.87 700.00,231.74"/>
+<circle cx="128.12" cy="394.96" r="2.8" fill="#1769aa"/>
+<circle cx="166.23" cy="384.85" r="2.8" fill="#1769aa"/>
+<circle cx="204.38" cy="371.91" r="2.8" fill="#1769aa"/>
+<circle cx="242.50" cy="362.11" r="2.8" fill="#1769aa"/>
+<circle cx="280.62" cy="353.26" r="2.8" fill="#1769aa"/>
+<circle cx="318.77" cy="339.71" r="2.8" fill="#1769aa"/>
+<circle cx="356.88" cy="330.73" r="2.8" fill="#1769aa"/>
+<circle cx="395.00" cy="318.96" r="2.8" fill="#1769aa"/>
+<circle cx="433.12" cy="307.60" r="2.8" fill="#1769aa"/>
+<circle cx="471.23" cy="295.23" r="2.8" fill="#1769aa"/>
+<circle cx="509.38" cy="286.17" r="2.8" fill="#1769aa"/>
+<circle cx="547.50" cy="275.49" r="2.8" fill="#1769aa"/>
+<circle cx="585.62" cy="264.73" r="2.8" fill="#1769aa"/>
+<circle cx="623.77" cy="253.43" r="2.8" fill="#1769aa"/>
+<circle cx="661.88" cy="242.87" r="2.8" fill="#1769aa"/>
+<circle cx="700.00" cy="231.74" r="2.8" fill="#1769aa"/>
+<polyline class="theory" stroke="#1769aa" points="128.12,396.00 166.23,385.01 204.38,374.00 242.50,363.00 280.62,352.00 318.77,340.99 356.88,330.00 395.00,319.00 433.12,308.00 471.23,297.01 509.38,286.00 547.50,275.00 585.62,264.00 623.77,252.99 661.88,242.00 700.00,231.00"/>
+<polyline class="measured" stroke="#d1495b" points="128.12,472.92 166.23,451.08 204.38,429.83 242.50,408.46 280.62,384.93 318.77,363.01 356.88,340.68 395.00,319.34 433.12,297.26 471.23,275.85 509.38,251.68 547.50,229.18 585.62,208.58 623.77,188.27 661.88,164.88 700.00,141.28"/>
+<circle cx="128.12" cy="472.92" r="2.8" fill="#d1495b"/>
+<circle cx="166.23" cy="451.08" r="2.8" fill="#d1495b"/>
+<circle cx="204.38" cy="429.83" r="2.8" fill="#d1495b"/>
+<circle cx="242.50" cy="408.46" r="2.8" fill="#d1495b"/>
+<circle cx="280.62" cy="384.93" r="2.8" fill="#d1495b"/>
+<circle cx="318.77" cy="363.01" r="2.8" fill="#d1495b"/>
+<circle cx="356.88" cy="340.68" r="2.8" fill="#d1495b"/>
+<circle cx="395.00" cy="319.34" r="2.8" fill="#d1495b"/>
+<circle cx="433.12" cy="297.26" r="2.8" fill="#d1495b"/>
+<circle cx="471.23" cy="275.85" r="2.8" fill="#d1495b"/>
+<circle cx="509.38" cy="251.68" r="2.8" fill="#d1495b"/>
+<circle cx="547.50" cy="229.18" r="2.8" fill="#d1495b"/>
+<circle cx="585.62" cy="208.58" r="2.8" fill="#d1495b"/>
+<circle cx="623.77" cy="188.27" r="2.8" fill="#d1495b"/>
+<circle cx="661.88" cy="164.88" r="2.8" fill="#d1495b"/>
+<circle cx="700.00" cy="141.28" r="2.8" fill="#d1495b"/>
+<polyline class="theory" stroke="#d1495b" points="128.12,473.01 166.23,451.01 204.38,428.99 242.50,407.00 280.62,385.01 318.77,362.99 356.88,340.99 395.00,319.00 433.12,297.01 471.23,275.01 509.38,252.99 547.50,231.00 585.62,209.01 623.77,186.99 661.88,164.99 700.00,143.00"/>
+<line x1="725" y1="185" x2="759" y2="185" stroke="#1769aa" stroke-width="2.5"/>
+<text x="769" y="190" font-size="12">Successful measured</text>
+<line x1="725" y1="221" x2="759" y2="221" stroke="#1769aa" stroke-width="2.5" stroke-dasharray="7 5"/>
+<text x="769" y="226" font-size="12">Successful theory: 1 + alpha/2</text>
+<line x1="725" y1="257" x2="759" y2="257" stroke="#d1495b" stroke-width="2.5"/>
+<text x="769" y="262" font-size="12">Failed measured</text>
+<line x1="725" y1="293" x2="759" y2="293" stroke="#d1495b" stroke-width="2.5" stroke-dasharray="7 5"/>
+<text x="769" y="298" font-size="12">Failed theory: alpha</text>
+<text x="725" y="350" font-size="12">Capacity: 4093</text>
+<text x="725" y="370" font-size="12">Failed queries per load: 10000</text>
+</svg>
