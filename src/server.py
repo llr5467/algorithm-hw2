@@ -2,14 +2,31 @@
 
 import argparse
 import json
+import os
 from collections.abc import Callable
 from html import escape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qsl, quote, unquote, urlsplit
 
+from src.linear_shortener import (
+    expand as expand_linear,
+    shorten as shorten_linear,
+    table_snapshot as linear_table_snapshot,
+    url_hash_trace as linear_url_hash_trace,
+    url_probe_trace as linear_url_probe_trace,
+)
 from src.shortener import expand, shorten, table_snapshot, url_hash_trace
 
 _MAX_REQUEST_BYTES = 1_048_576
+
+
+def public_base_url(port: int) -> str:
+    """Return a browser-reachable URL for this server."""
+    codespace_name = os.environ.get("CODESPACE_NAME")
+    forwarding_domain = os.environ.get("GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN")
+    if codespace_name and forwarding_domain:
+        return f"https://{codespace_name}-{port}.{forwarding_domain}"
+    return f"http://localhost:{port}"
 
 
 def _page(title: str, content: str) -> str:
@@ -36,7 +53,8 @@ def _page(title: str, content: str) -> str:
   </style>
 </head>
 <body>
-  <nav><a href="/">URL 줄이기</a><a href="/table">해시 테이블 보기</a></nav>
+  <nav><a href="/">URL 줄이기</a><a href="/table">개별 체이닝 표</a>
+  <a href="/table?strategy=linear">선형 탐지 표</a></nav>
   <main>{content}</main>
 </body>
 </html>"""
@@ -49,23 +67,37 @@ def _home_page() -> str:
 <form action="/" method="post">
   <label for="url">단축할 URL</label><br>
   <input id="url" name="url" type="url" placeholder="https://example.com/" required>
+  <br><label for="strategy">저장 방식</label>
+  <select id="strategy" name="strategy">
+    <option value="chaining">개별 체이닝</option>
+    <option value="linear">선형 탐지</option>
+  </select>
   <br><button type="submit">줄이기</button>
 </form>""",
     )
 
 
-def _result_page(url: str, short_url: str) -> str:
+def _result_page(url: str, short_url: str, strategy: str) -> str:
+    strategy_label = "선형 탐지" if strategy == "linear" else "개별 체이닝"
     return _page(
         "단축 URL 생성 완료",
         "<h1>짧은 링크</h1>"
+        f"<p>저장 방식: {strategy_label}</p>"
         f'<p><a href="{escape(short_url, quote=True)}">{escape(short_url)}</a></p>'
         f"<p>원본 URL: <code>{escape(url)}</code></p>"
         '<p><a href="/">다른 URL 줄이기</a></p>',
     )
 
 
-def _table_page(short_url_for_code: Callable[[str], str]) -> str:
-    buckets = table_snapshot()
+def _table_page(
+    strategy: str, short_url_for_code: Callable[[str, str], str]
+) -> str:
+    if strategy == "linear":
+        buckets = linear_table_snapshot()
+        hash_trace_for_url = linear_url_hash_trace
+    else:
+        buckets = table_snapshot()
+        hash_trace_for_url = url_hash_trace
     capacity = len(buckets)
     rows = []
 
@@ -75,12 +107,12 @@ def _table_page(short_url_for_code: Callable[[str], str]) -> str:
         else:
             nodes = []
             for node_index, (url, code) in enumerate(chain):
-                if node_index:
+                if strategy == "chaining" and node_index:
                     nodes.append('<span class="arrow" aria-label="next node">→</span>')
 
                 trace_items = []
                 for step_number, (character, code_point, previous, current) in enumerate(
-                    url_hash_trace(url), start=1
+                    hash_trace_for_url(url), start=1
                 ):
                     shown_character = escape(repr(character))
                     trace_items.append(
@@ -91,7 +123,16 @@ def _table_page(short_url_for_code: Callable[[str], str]) -> str:
                         "</li>"
                     )
 
-                short_url = short_url_for_code(code)
+                short_url = short_url_for_code(code, strategy)
+                probe_details = ""
+                if strategy == "linear":
+                    probe_path = " → ".join(
+                        str(index) for index in linear_url_probe_trace(url)
+                    )
+                    probe_details = (
+                        f"<p>초기 슬롯: {linear_url_hash_trace(url)[-1][3]}; "
+                        f"탐사 경로: {probe_path}</p>"
+                    )
                 nodes.append(
                     '<article class="node">'
                     f"<p><strong>URL 키</strong><br><code>{escape(url)}</code></p>"
@@ -101,6 +142,7 @@ def _table_page(short_url_for_code: Callable[[str], str]) -> str:
                     "<details><summary>호너 해시 계산 과정</summary>"
                     f"<p>각 단계에서 칸 수 {capacity}로 나눈 나머지를 사용합니다.</p>"
                     f'<ol class="trace">{"".join(trace_items)}</ol>'
+                    f"{probe_details}"
                     f"<p>최종 칸: {bucket_index}</p>"
                     "</details>"
                     "</article>"
@@ -112,12 +154,17 @@ def _table_page(short_url_for_code: Callable[[str], str]) -> str:
             f"<td>{chain_markup}</td></tr>"
         )
 
+    table_description = (
+        "<p>탐사 경로는 비어 있는 칸을 만날 때까지 한 칸씩 이동합니다.</p>"
+        if strategy == "linear"
+        else "<p>화살표는 개별 체이닝 연결 리스트의 다음 노드를 가리킵니다.</p>"
+    )
     return _page(
         "현재 해시 테이블",
-        "<h1>현재 해시 테이블</h1>"
+        f"<h1>{'선형 탐지' if strategy == 'linear' else '개별 체이닝'} 해시 테이블</h1>"
         f"<p>칸 수: {capacity}; 항목 수: {sum(len(chain) for chain in buckets)}</p>"
-        "<p>화살표는 개별 체이닝 연결 리스트의 다음 노드를 가리킵니다.</p>"
-        f"<table><tbody>{''.join(rows)}</tbody></table>",
+        + table_description
+        + f"<table><tbody>{''.join(rows)}</tbody></table>",
     )
 
 
@@ -148,9 +195,10 @@ class ShortenerRequestHandler(BaseHTTPRequestHandler):
             ),
         )
 
-    def _short_url(self, code: str) -> str:
+    def _short_url(self, code: str, strategy: str = "chaining") -> str:
         port = self.server.server_port
-        return f"http://localhost:{port}/{quote(code, safe='')}"
+        prefix = "/linear/" if strategy == "linear" else "/"
+        return f"{public_base_url(port)}{prefix}{quote(code, safe='')}"
 
     def _read_body(self) -> bytes:
         content_length = self.headers.get("Content-Length")
@@ -167,7 +215,7 @@ class ShortenerRequestHandler(BaseHTTPRequestHandler):
         return self.rfile.read(length)
 
     @staticmethod
-    def _url_from_json(body: bytes) -> str:
+    def _url_and_strategy_from_json(body: bytes) -> tuple[str, str]:
         def object_pairs(pairs):
             return tuple(pairs)
 
@@ -180,18 +228,27 @@ class ShortenerRequestHandler(BaseHTTPRequestHandler):
 
         url_value = None
         found_url = False
+        strategy = "chaining"
+        found_strategy = False
         for key, value in payload:
             if key == "url":
                 if found_url:
                     raise ValueError('JSON body must contain only one "url" field')
                 url_value = value
                 found_url = True
+            elif key == "strategy":
+                if found_strategy:
+                    raise ValueError('JSON body must contain only one "strategy" field')
+                strategy = value
+                found_strategy = True
         if not found_url or not isinstance(url_value, str):
             raise ValueError('"url" must be a string')
-        return url_value
+        if strategy not in ("chaining", "linear"):
+            raise ValueError('"strategy" must be "chaining" or "linear"')
+        return url_value, strategy
 
     @staticmethod
-    def _url_from_form(body: bytes) -> str:
+    def _url_and_strategy_from_form(body: bytes) -> tuple[str, str]:
         try:
             fields = parse_qsl(
                 body.decode("utf-8"), keep_blank_values=True, max_num_fields=100
@@ -202,20 +259,37 @@ class ShortenerRequestHandler(BaseHTTPRequestHandler):
         url_values = [value for name, value in fields if name == "url"]
         if len(url_values) != 1:
             raise ValueError('form must contain exactly one "url" field')
-        return url_values[0]
+        strategy_values = [value for name, value in fields if name == "strategy"]
+        if len(strategy_values) > 1:
+            raise ValueError('form must contain at most one "strategy" field')
+        strategy = strategy_values[0] if strategy_values else "chaining"
+        if strategy not in ("chaining", "linear"):
+            raise ValueError('"strategy" must be "chaining" or "linear"')
+        return url_values[0], strategy
 
     def do_GET(self) -> None:
-        path = urlsplit(self.path).path
+        parsed_target = urlsplit(self.path)
+        path = parsed_target.path
         if path == "/":
             self._send_html(200, _home_page())
             return
         if path == "/table":
-            self._send_html(200, _table_page(self._short_url))
+            query_fields = parse_qsl(parsed_target.query, keep_blank_values=True)
+            strategies = [value for key, value in query_fields if key == "strategy"]
+            strategy = strategies[0] if strategies else "chaining"
+            if len(strategies) > 1 or strategy not in ("chaining", "linear"):
+                self._error_page(400, 'strategy must be "chaining" or "linear"')
+                return
+            self._send_html(200, _table_page(strategy, self._short_url))
             return
+        strategy = "chaining"
+        if path.startswith("/linear/"):
+            strategy = "linear"
+            path = path[len("/linear") :]
         if path.startswith("/") and path.count("/") == 1 and len(path) > 1:
             code = unquote(path[1:])
             try:
-                url = expand(code)
+                url = expand_linear(code) if strategy == "linear" else expand(code)
             except KeyError:
                 self._error_page(404, "Short code not found")
                 return
@@ -236,10 +310,10 @@ class ShortenerRequestHandler(BaseHTTPRequestHandler):
         try:
             body = self._read_body()
             if path == "/":
-                url = self._url_from_form(body)
+                url, strategy = self._url_and_strategy_from_form(body)
             else:
-                url = self._url_from_json(body)
-            code = shorten(url)
+                url, strategy = self._url_and_strategy_from_json(body)
+            code = shorten_linear(url) if strategy == "linear" else shorten(url)
         except OverflowError as error:
             self._error_page(413, str(error))
             return
@@ -252,9 +326,9 @@ class ShortenerRequestHandler(BaseHTTPRequestHandler):
                 self._error_page(400, str(error))
             return
 
-        short_url = self._short_url(code)
+        short_url = self._short_url(code, strategy)
         if path == "/":
-            self._send_html(200, _result_page(url, short_url))
+            self._send_html(200, _result_page(url, short_url, strategy))
             return
 
         response_body = (
@@ -270,7 +344,7 @@ class ShortenerRequestHandler(BaseHTTPRequestHandler):
 def serve(port: int = 8000) -> None:
     """Run the threaded HTTP server on the requested port."""
     with ThreadingHTTPServer(("", port), ShortenerRequestHandler) as server:
-        print(f"Serving URL shortener at http://localhost:{server.server_port}/")
+        print(f"Serving URL shortener at {public_base_url(server.server_port)}/")
         server.serve_forever()
 
 
