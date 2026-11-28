@@ -13,6 +13,8 @@ _next_id = 0
 def _validate_url(url: str) -> None:
     if not isinstance(url, str):
         raise TypeError("url must be a string")
+    if any(ord(character) < 32 or ord(character) == 127 for character in url):
+        raise ValueError("URL must not contain control characters")
 
     try:
         parsed = urlsplit(url)
@@ -54,3 +56,13 @@ def expand(code: str) -> str:
     if url is None:
         raise KeyError(code)
     return url
+
+
+def table_snapshot() -> tuple[tuple[tuple[str, str], ...], ...]:
+    """Return URL-to-code chains for rendering the current table."""
+    return _url_to_code.items_by_bucket()
+
+
+def url_hash_trace(url: str) -> tuple[tuple[str, int, int, int], ...]:
+    """Return the table's Horner hash steps for a URL key."""
+    return _url_to_code.hash_trace(url)

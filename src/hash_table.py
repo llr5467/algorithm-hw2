@@ -37,6 +37,30 @@ class HashTable:
     def __len__(self) -> int:
         return self._size
 
+    def items_by_bucket(self) -> tuple[tuple[tuple[str, str], ...], ...]:
+        """Return an immutable snapshot of the key/value chains in every bucket."""
+        buckets = []
+        for bucket in self._buckets:
+            entries = []
+            node = bucket
+            while node is not None:
+                entries.append((node.key, node.value))
+                node = node.next
+            buckets.append(tuple(entries))
+        return tuple(buckets)
+
+    def hash_trace(self, key: str) -> tuple[tuple[str, int, int, int], ...]:
+        """Return each Horner step as (character, code point, previous, current)."""
+        self._validate_key(key)
+        value = 0
+        steps = []
+        for character in key:
+            code_point = ord(character)
+            previous = value
+            value = (value * 31 + code_point) % self.capacity
+            steps.append((character, code_point, previous, value))
+        return tuple(steps)
+
     def _bucket_index(self, key: str) -> int:
         return self._index_for(key, self.capacity)
 
