@@ -79,11 +79,13 @@ def _home_page() -> str:
 
 def _result_page(url: str, short_url: str, strategy: str) -> str:
     strategy_label = "선형 탐지" if strategy == "linear" else "개별 체이닝"
+    short_path = urlsplit(short_url).path
     return _page(
         "단축 URL 생성 완료",
         "<h1>짧은 링크</h1>"
         f"<p>저장 방식: {strategy_label}</p>"
-        f'<p><a href="{escape(short_url, quote=True)}">{escape(short_url)}</a></p>'
+        f'<p>짧은 경로: <a href="{escape(short_url, quote=True)}">{escape(short_path)}</a></p>'
+        "<p>링크를 열면 원본 주소로 이동합니다.</p>"
         f"<p>원본 URL: <code>{escape(url)}</code></p>"
         '<p><a href="/">다른 URL 줄이기</a></p>',
     )
@@ -138,7 +140,8 @@ def _table_page(
                     f"<p><strong>URL 키</strong><br><code>{escape(url)}</code></p>"
                     f"<p><strong>짧은 코드</strong><br><code>{escape(code)}</code></p>"
                     "<p><strong>짧은 링크</strong><br>"
-                    f'<a href="{escape(short_url, quote=True)}">{escape(short_url)}</a></p>'
+                    f'<a href="{escape(short_url, quote=True)}">'
+                    f"{escape(urlsplit(short_url).path)}</a></p>"
                     "<details><summary>호너 해시 계산 과정</summary>"
                     f"<p>각 단계에서 칸 수 {capacity}로 나눈 나머지를 사용합니다.</p>"
                     f'<ol class="trace">{"".join(trace_items)}</ol>'
